@@ -58,14 +58,17 @@ def print_barcode_version(ctx, param, value):
                 ctx.exit()
             else:
                 version = None
+                parts = pathogen_config[pathogen][0]['barcodes'].split("/")
                 pathogen_name = pathogen_config[pathogen][0]['name']
+                output_format = parts[10].split(".")[1]
                 # Find the version for this pathogen
                 file_path = os.path.join(
                     locDir,
                     'data/last_barcode_update_other.txt')
                 # make sure the pathogen version storing file exists
                 if os.path.isfile(file_path):
-                    barcode_filename = f"{pathogen_name}_barcodes.csv"
+                    barcode_filename = \
+                        f"{pathogen_name}_barcodes.{output_format}"
                     barcode_path = os.path.join(locDir,
                                                 'data',
                                                 barcode_filename)
@@ -188,7 +191,14 @@ def demix(variants, depths, output, eps, barcodes, meta,
                              os.pardir))
     altname = '' if pathogen == 'SARS-CoV-2' else \
               pathogen_config[pathogen][0]['name']
-    df_barcodes = load_barcodes(barcodes, pathogen, altname)
+    if pathogen != 'SARS-CoV-2' and pathogen != '':
+        barcode_url = pathogen_config[pathogen][0]['barcodes']
+        parts = barcode_url.split("/")
+        output_format = parts[10].split(".")[1]
+    else:
+        output_format = 'feather'
+    df_barcodes = load_barcodes(barcodes, pathogen,
+                                altname, output_format)
 
     if isinstance(df_barcodes, bool):
         print('Barcode not available, please download with freyja update')
@@ -665,7 +675,14 @@ def boot(variants, depths, output_base, eps, barcodes, meta,
                                       reindex_dfs)
     altname = '' if pathogen == 'SARS-CoV-2' else \
               pathogen_config[pathogen][0]['name']
-    df_barcodes = load_barcodes(barcodes, pathogen, altname)
+    if pathogen != 'SARS-CoV-2' and pathogen != '':
+        barcode_url = pathogen_config[pathogen][0]['barcodes']
+        parts = barcode_url.split("/")
+        output_format = parts[10].split(".")[1]
+    else:
+        output_format = 'feather'
+    df_barcodes = load_barcodes(barcodes, pathogen,
+                                altname, output_format)
 
     if confirmedonly:
         confirmed = [dfi for dfi in df_barcodes.index
@@ -1238,7 +1255,14 @@ def cov_res(barcodes, region_start, region_end, regions,
                               validate_lineage_parents)
     altname = '' if pathogen == 'SARS-CoV-2' else \
               pathogen_config[pathogen][0]['name']
-    df_barcodes = load_barcodes(barcodes, pathogen, altname)
+    if pathogen != 'SARS-CoV-2' and pathogen != '':
+        barcode_url = pathogen_config[pathogen][0]['barcodes']
+        parts = barcode_url.split("/")
+        output_format = parts[10].split(".")[1]
+    else:
+        output_format = 'feather'
+    df_barcodes = load_barcodes(barcodes, pathogen,
+                                altname, output_format)
 
     if isinstance(df_barcodes, bool):
         print('Barcode not available, please download with freyja update')
@@ -1369,7 +1393,14 @@ def covariants_assign(covariants, barcodes, groups, assign_by, max_missing,
                               validate_lineage_parents)
     altname = '' if pathogen == 'SARS-CoV-2' else \
               pathogen_config[pathogen][0]['name']
-    df_barcodes = load_barcodes(barcodes, pathogen, altname)
+    if pathogen != 'SARS-CoV-2' and pathogen != '':
+        barcode_url = pathogen_config[pathogen][0]['barcodes']
+        parts = barcode_url.split("/")
+        output_format = parts[10].split(".")[1]
+    else:
+        output_format = 'feather'
+    df_barcodes = load_barcodes(barcodes, pathogen,
+                                altname, output_format)
 
     if isinstance(df_barcodes, bool):
         print('Barcode not available, please download with freyja update')
