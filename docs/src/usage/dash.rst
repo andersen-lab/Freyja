@@ -39,6 +39,14 @@ but a custom hierarchy can be supplied using the
 the core plot (will be deleted following incorporation into the main
 html output by default).
 
+The ``--export_data`` option writes the data behind the plot to
+``[outputname]_abundances.tsv``, for use in other tools. It has one row
+per date and lineage or variant group, with columns ``pathogen`` (the
+``--pathogen`` value), ``date``, ``group_type`` (``lineage`` or
+``variant``), ``group``, ``abundance`` (fraction, 0-1) and
+``viral_load_scaled`` (abundance multiplied by the viral load, in
+copies/L; empty when the metadata has no viral load for that date).
+
 A CSV file will also be created along with the html dashboard which will
 contain the relative growth rates for each lineage. The lineages will be
 grouped together based on the ``Lineages`` key specified in the config
