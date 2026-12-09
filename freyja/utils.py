@@ -183,6 +183,8 @@ def calc_rel_growth_rates(df, nboots=1000, serial_interval=5.5,
         'Estimated Advantage': [],
         'Bootstrap 95% interval': [],
     }
+    # numeric advantages, to sort by (the column holds formatted strings)
+    advantages = []
     # get all lineages present at >0.1% average over last 8 weeks
     lineages = df.columns[df.iloc[-nBack:].mean(axis=0) > thresh]
     rate_cal = tqdm.tqdm(enumerate(lineages), total=len(lineages),
@@ -232,16 +234,17 @@ def calc_rel_growth_rates(df, nboots=1000, serial_interval=5.5,
 
         rel_growth_rate['Lineage'].append(lineage)
         rel_growth_rate['Estimated Advantage'].append(f'{trans_increase:.1%}')
+        advantages.append(trans_increase)
         rel_growth_rate['Bootstrap 95% interval'].append(
             f'[{serial_interval*coef_lower:0.2%} ' +
             f', {serial_interval*coef_upper:0.2%}]')
     if outputFn.endswith('.html'):
         outputFn = outputFn.replace('.html', '_rel_growth_rates.csv')
-    pd.DataFrame.from_dict(
-        rel_growth_rate,
-        orient='columns').sort_values(
-            by='Estimated Advantage',
-            ascending=False).to_csv(outputFn, index=False)
+    df_growth = pd.DataFrame.from_dict(rel_growth_rate, orient='columns')
+    df_growth = df_growth.iloc[
+        pd.Series(advantages, dtype=float).sort_values(
+            ascending=False).index]
+    df_growth.to_csv(outputFn, index=False)
     print("CSV file saved to " + outputFn)
 
 
