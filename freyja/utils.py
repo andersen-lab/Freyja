@@ -66,7 +66,7 @@ def validate_lineage_parents(lineagefile):
         print("Lineage yaml file validated... All parents exist.")
 
 
-def load_barcodes(barcodes, pathogen, altname):
+def load_barcodes(barcodes, pathogen, altname, output_format):
     locDir = os.path.abspath(os.path.join(os.path.realpath(__file__),
                              os.pardir))
     if barcodes != '':
@@ -83,14 +83,20 @@ def load_barcodes(barcodes, pathogen, altname):
                                           'data/usher_barcodes.feather')
                                           ).set_index('index')
         else:
-            try:
-                df_barcodes = pd.read_csv(os.path.join(locDir,
-                                          f'data/{altname}_barcodes.csv'),
-                                          index_col=0)
-            except IOError:
-                print(f"Barcode could not be opened for {pathogen}. "
-                      "Please try running freyja update "
-                      f"--pathogen {pathogen} if you haven't yet done so.")
+            file_path = os.path.join(locDir,
+                                     f'data/{altname}'
+                                     f'_barcodes.{output_format}')
+            if output_format == 'feather':
+                df_barcodes = pd.read_feather(file_path)
+                if 'index' in df_barcodes.columns:
+                    df_barcodes = df_barcodes.set_index('index')
+            else:
+                try:
+                    df_barcodes = pd.read_csv(file_path, index_col=0)
+                except IOError:
+                    print(f"Barcode could not be opened for {pathogen}. "
+                          "Please try running freyja update "
+                          f"--pathogen {pathogen} if you haven't yet done so.")
                 return False
     return df_barcodes
 
