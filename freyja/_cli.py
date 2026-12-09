@@ -893,6 +893,9 @@ so no plot will be generated. Try changing --mincov threshold.')
 @click.option('--keep_plot_files', is_flag=True,
               help='keep the intermediate html '
                    'for the core plot', show_default=True)
+@click.option('--export_data', is_flag=True,
+              help='also write the plotted abundance time series '
+                   'to <output>_abundances.tsv', show_default=True)
 @click.option('--pathogen', type=click.Choice(pathogens),
               default='SARS-CoV-2',
               help='Pathogen of interest.' +
@@ -900,7 +903,7 @@ so no plot will be generated. Try changing --mincov threshold.')
               show_default=True)
 def dash(agg_results, metadata, title, intro, thresh, headercolor, bodycolor,
          scale_by_viral_load, nboots, serial_interval, config, mincov, output,
-         days, lineageyml, grthresh, keep_plot_files, pathogen):
+         days, lineageyml, grthresh, keep_plot_files, export_data, pathogen):
     agg_df = pd.read_csv(agg_results, skipinitialspace=True, sep='\t',
                          index_col=0)
     """
@@ -942,7 +945,7 @@ def dash(agg_results, metadata, title, intro, thresh, headercolor, bodycolor,
     make_dashboard(agg_df, meta_df, thresh, titleText, introText,
                    output, headercolor, bodycolor, scale_by_viral_load, config,
                    lineage_info, nboots, serial_interval, days, grthresh,
-                   keep_plot_files, viral_load_present)
+                   keep_plot_files, viral_load_present, export_data, pathogen)
 
 
 @cli.command()

@@ -791,16 +791,61 @@ def get_abundance(agg_df, meta_df, thresh, scale_by_viral_load, config,
     return df_ab_lin, df_ab_sum, dates_to_keep
 
 
+def write_abundance_table(df_ab_lin, df_ab_sum, viral_load, pathogen,
+                          outputFn):
+    """
+    Write the dashboard's abundance time series as a long-format TSV.
+
+    Columns: pathogen, date, group_type ('lineage' or 'variant'), group,
+    abundance (fraction, 0-1) and viral_load_scaled (abundance * viral load
+    in copies/L; empty when no viral load is available for that date).
+    """
+    frames = []
+    for group_type, df in (('lineage', df_ab_lin), ('variant', df_ab_sum)):
+        df_long = (df / 100.).rename_axis('date').reset_index().melt(
+            id_vars='date', var_name='group', value_name='abundance')
+        df_long.insert(1, 'group_type', group_type)
+        frames.append(df_long)
+    df_out = pd.concat(frames, ignore_index=True)
+    if viral_load is None:
+        df_out['viral_load_scaled'] = np.nan
+    else:
+        df_out['viral_load_scaled'] = \
+            df_out['abundance'] * df_out['date'].map(viral_load)
+    dates = df_out['date']
+    if (dates == dates.dt.normalize()).all():
+        df_out['date'] = dates.dt.strftime('%Y-%m-%d')
+    else:
+        df_out['date'] = dates.dt.strftime('%Y-%m-%dT%H:%M:%S')
+    df_out.insert(0, 'pathogen', pathogen)
+    df_out.to_csv(outputFn, sep='\t', index=False, float_format='%.8g')
+    print("Abundance table saved to " + outputFn)
+
+
 def make_dashboard(agg_df, meta_df, thresh, title, introText,
                    outputFn, headerColor, bodyColor, scale_by_viral_load,
                    config, lineage_info, nboots, serial_interval, days,
-                   grthresh, keepPlotFile, viral_load_present=True):
+                   grthresh, keepPlotFile, viral_load_present=True,
+                   exportData=False, pathogen='SARS-CoV-2'):
     if not viral_load_present:
         scale_by_viral_load = False
     df_ab_lin, df_ab_sum, dates_to_keep = get_abundance(agg_df, meta_df,
                                                         thresh,
                                                         scale_by_viral_load,
                                                         config, lineage_info)
+
+    if exportData:
+        viral_load = None
+        if viral_load_present:
+            # per-date viral load, aggregated as in get_abundance
+            vl_by_date = meta_df.loc[meta_df.index.intersection(
+                agg_df.index)].groupby(
+                'sample_collection_datetime')['viral_load']
+            viral_load = vl_by_date.sum(min_count=1) \
+                if scale_by_viral_load else vl_by_date.mean()
+        write_abundance_table(
+            df_ab_lin, df_ab_sum, viral_load, pathogen,
+            os.path.splitext(outputFn)[0] + '_abundances.tsv')
 
     calc_rel_growth_rates(df_ab_lin.copy(deep=True), nboots,
                           serial_interval, outputFn,

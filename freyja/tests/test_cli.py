@@ -139,6 +139,30 @@ class CommandLineTests(unittest.TestCase):
                    --output test_dash.html')
         self.assertTrue(file_exists('.', "test_dash.html"))
 
+    def test_dash_export_data(self):
+        os.system('freyja dash freyja/data/test_sweep.tsv \
+                   freyja/data/sweep_metadata.csv \
+                   freyja/data/title.txt \
+                   freyja/data/introContent.txt \
+                   --lineageyml freyja/data/lineages.yml \
+                   --nboots 10 --export_data --pathogen RSVa \
+                   --output test_dash_export.html')
+        with open('test_dash_export_abundances.tsv') as f:
+            rows = list(csv.DictReader(f, delimiter='\t'))
+        self.assertEqual(list(rows[0].keys()),
+                         ['pathogen', 'date', 'group_type', 'group',
+                          'abundance', 'viral_load_scaled'])
+        self.assertEqual({r['pathogen'] for r in rows}, {'RSVa'})
+        self.assertEqual({r['group_type'] for r in rows},
+                         {'lineage', 'variant'})
+        # abundances on each date sum to 1 for each group_type
+        totals = {}
+        for r in rows:
+            key = (r['date'], r['group_type'])
+            totals[key] = totals.get(key, 0.) + float(r['abundance'])
+        for total in totals.values():
+            self.assertAlmostEqual(total, 1., places=4)
+
     def test_get_lineage_def(self):
         os.system('freyja get-lineage-def B.1.1.7 '
                   '--annot freyja/data/NC_045512_Hu-1.gff '
